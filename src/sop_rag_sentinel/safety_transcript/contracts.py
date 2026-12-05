@@ -104,6 +104,10 @@ class ShiftQueryResponse:
     superseded_pruned_rev_ids: tuple[str, ...]
     clause_traces: tuple[dict[str, Any], ...]
     record_hash: str
+    emergency_sections: tuple[dict[str, Any], ...] = field(default_factory=tuple)
+    routine_sections: tuple[dict[str, Any], ...] = field(default_factory=tuple)
+    truncated_routine_count: int = 0
+    high_risk_query: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -124,4 +128,8 @@ class ShiftQueryResponse:
             "superseded_pruned_rev_ids": list(self.superseded_pruned_rev_ids),
             "clause_traces": list(self.clause_traces),
             "record_hash": self.record_hash,
+            "emergency_sections": [dict(s) for s in self.emergency_sections],
+            "routine_sections": [dict(s) for s in self.routine_sections],
+            "truncated_routine_count": self.truncated_routine_count,
+            "high_risk_query": self.high_risk_query,
         }

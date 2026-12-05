@@ -82,20 +82,29 @@ class TestAnswerVerifier(unittest.TestCase):
 
     def test_grounded_answer_produces_exact_clause_traces(self) -> None:
         verifier = AnswerVerifierService(VerificationConfig(temperature=1.8, abstain_threshold=0.60))
-        hit = _scored_hit(
+        hit_text = (
             "【联锁条件】当温度变送器 TIC-201 测得釜温 ≥65.0℃ 时，SIS-201 关闭 XV-201 切断 Cl₂；"
-            "同时开启氮气吹扫阀 NV-201（0.25MPa）。",
-            raw_logit=2.8,
+            "同时开启氮气吹扫阀 NV-201（0.25MPa）。"
         )
-        res = verifier.verify("R-201 TIC-201 超温联锁关闭 XV-201 怎么动作？", [hit])
+        hit = _scored_hit(hit_text, raw_logit=2.8)
+        res = verifier.verify("TIC-201 超温联锁关闭 XV-201 怎么动作？", [hit])
 
         self.assertFalse(res.refused)
         self.assertEqual(res.verdict, "GROUNDED_ANSWER")
         self.assertIn("SOP-CL2-R201@v2", res.cited_rev_ids)
         self.assertGreaterEqual(len(res.clause_traces), 1)
+        # Sentence-level offsets, not whole-chunk offsets: each trace points at
+        # the exact verbatim sentence inside the original body (chunk starts 120).
+        first_delimiter = hit_text.index("；")
         for trace in res.clause_traces:
             self.assertTrue(trace.supported)
-            self.assertEqual(trace.char_start, 120)
+            self.assertGreaterEqual(trace.char_start, 120)
+            self.assertEqual(
+                hit_text[trace.char_start - 120 : trace.char_end - 120],
+                trace.clause_text,
+            )
+        self.assertEqual(res.clause_traces[0].char_start, 120)
+        self.assertEqual(res.clause_traces[0].char_end, 120 + first_delimiter)
 
     def test_clause_verifier_rejects_fabricated_claim(self) -> None:
         verifier = AnswerVerifierService()

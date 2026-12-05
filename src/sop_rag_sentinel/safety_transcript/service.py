@@ -10,7 +10,7 @@ from sop_rag_sentinel.answer_verifier.service import AnswerVerifierService
 from sop_rag_sentinel.core.sop_ledger import SopLedger
 from sop_rag_sentinel.coref_resolver.service import CorefResolverService
 from sop_rag_sentinel.dense_lex_merge.service import DenseLexMergeService
-from sop_rag_sentinel.manual_splitter.contracts import SopChunk
+from sop_rag_sentinel.manual_splitter.contracts import SopChunk, SopDocument
 from sop_rag_sentinel.manual_splitter.service import ManualSplitterService
 from sop_rag_sentinel.role_gatekeeper.contracts import ClearanceDecision
 from sop_rag_sentinel.role_gatekeeper.service import RoleGatekeeperService
@@ -130,7 +130,25 @@ class SafetyTranscriptService:
             )
         else:
             retrieval = self.ranker.retrieve(rewritten, list(prune_result.active_chunks))
-            verification = self.verifier.verify(rewritten, list(retrieval.hits))
+            # Clause ledger needs the original revision bodies so every citation
+            # offset can be read back verbatim, plus the full active authorized
+            # corpus so mandatory sibling safety clauses (ex-proof/evacuation)
+            # can be expanded even when the retriever only surfaced interlock.
+            # Documents are restricted to revisions present in the ACL-passed,
+            # time-valid active chunk set: no denied or superseded clause can
+            # enter the answer through this path.
+            active_rev_ids = {c.rev_id for c in prune_result.active_chunks}
+            ledger_documents = [
+                SopDocument.from_record(rev)
+                for rev in revisions
+                if rev.get("status") == "ACTIVE" and rev["rev_id"] in active_rev_ids
+            ]
+            verification = self.verifier.verify(
+                rewritten,
+                list(retrieval.hits),
+                documents=ledger_documents,
+                corpus_chunks=list(prune_result.active_chunks),
+            )
 
         payload = build_transcript_payload(
             coref_dict=coref_res.to_dict(),
@@ -150,6 +168,10 @@ class SafetyTranscriptService:
             "acl_blocked_count": len(gate_result.denied_decisions),
             "superseded_pruned_rev_ids": sorted({p.rev_id for p in prune_result.pruned_records}),
             "clause_traces": [c.to_dict() for c in verification.clause_traces],
+            "emergency_sections": [dict(s) for s in verification.emergency_sections],
+            "routine_sections": [dict(s) for s in verification.routine_sections],
+            "truncated_routine_count": verification.truncated_routine_count,
+            "high_risk_query": verification.high_risk_query,
             "audit_payload": payload,
         }
         self.pruner.store_cache(
@@ -209,6 +231,10 @@ class SafetyTranscriptService:
             superseded_pruned_rev_ids=tuple(cached_payload.get("superseded_pruned_rev_ids", [])),
             clause_traces=tuple(cached_payload.get("clause_traces", [])),
             record_hash=str(stored["record_hash"]),
+            emergency_sections=tuple(cached_payload.get("emergency_sections", [])),
+            routine_sections=tuple(cached_payload.get("routine_sections", [])),
+            truncated_routine_count=int(cached_payload.get("truncated_routine_count", 0)),
+            high_risk_query=bool(cached_payload.get("high_risk_query", False)),
         )
 
     def list_transcripts(self, limit: int = 50, session_id: str | None = None) -> list[SafetyTranscriptEntry]:

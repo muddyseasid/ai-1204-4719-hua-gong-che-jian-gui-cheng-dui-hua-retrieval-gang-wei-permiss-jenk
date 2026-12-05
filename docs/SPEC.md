@@ -6,11 +6,19 @@
 manual_splitter (M1) ──┐
                        ├──► role_gatekeeper (M3) ──► superseded_prune (M5) ──► dense_lex_merge (M4) ──► answer_verifier (M6) ──┐
 coref_resolver  (M2) ──┴──────────────────────────────────────────────────────► dense_lex_merge (M4)                           ├──► safety_transcript (M7)
+                                                                                  clause_ledger (M8) ──► answer_verifier (M6) ──┘
                                                                                                                                │
 core/sop_ledger.py (SQLite WAL) ◄──────────────────────────────────── M3 / M5 / M7 ────────────────────────────────────────────┘
 ```
 
-跨模块引用仅允许通过各子包公开门面（`__init__.py`、`contracts.py`、`service.py`），禁止跨模块直接导入内部算法引擎文件。
+跨模块引用仅允许通过各子包公开门面（`__init__.py`、`contracts.py`、`service.py`），禁止跨模块直接导入内部算法引擎文件。`clause_ledger` (M8) 只依赖 `manual_splitter` 的契约与实体提取正则；`answer_verifier` (M6) 通过 M8 门面取得句级台账，不直接触碰 M1 内部引擎。
+
+### 高危问询答复协议（TRAP-61）
+
+1. **句级台账**：M8 在原始规程正文上按句末标点切分原子句，记录绝对偏移 `[char_start, char_end)`；重叠分块命中同一句时按 `(rev_id, char_start, char_end)` 合并为唯一条目并保留多来源块 ID，保证同句不重复、偏移不漂移，且 `body[start:end] == clause.text` 恒成立。
+2. **处置变更条款强制覆盖**：M6 识别高危问询（联锁/冒烟/泄漏/撤离等关键词）后，以问询自身设备位号锚定规程，强制纳入该锚定规程全部 `interlock / ex_safety / emergency` 句级条款，任一家族缺失即返回 `REFUSED_INSUFFICIENT_EVIDENCE / SAFETY_CLAUSE_COVERAGE_INCOMPLETE`，禁止输出不完整处置指令。
+3. **逐句可回读引用**：每条 `clause_traces` 偏移指向原规程中那一句（非整块），引用形式 `[rev_id @char_start:char_end]`，回读必须逐字相等。
+4. **紧急优先阅读预算**：答复先渲染「紧急处置阅读区」（联锁动作→应急/撤离→防爆禁令），保证全部强制安全条款落在 `emergency_reading_budget_chars` 预算内；常规操作条款置于其后，超预算部分以显式截断计数告知，不静默丢弃。
 
 ## 2. SQLite WAL 持久化表结构
 
@@ -46,4 +54,4 @@ core/sop_ledger.py (SQLite WAL) ◄───────────────
 - `GROUNDED_ANSWER` / `VERIFIED_ACTIVE_SOP`：通过权限校验、现行有效规程核验、温度校准及逐句溯源的可执行答复。
 - `DENIED_BY_ACL` / `DENY_OPERATOR_TEMP_SUSPENDED` | `DENY_EX_ZONE_NO_CERT` | `DENY_CLEARANCE_INSUFFICIENT` | `DENY_NO_WHITELIST_MATCH`：岗位、防爆区持证或临时停岗权限拦截。
 - `REFUSED_UNGROUNDED_HAZARD` / `HAZARDOUS_OPERATION_UNGROUNDED`：检测到高危违规操作意图（短接联锁、强行开阀等），显式拒答。
-- `REFUSED_INSUFFICIENT_EVIDENCE` / `OOD_EQUIPMENT_OR_LOW_SUPPORT` | `NO_ACTIVE_AUTHORIZED_EVIDENCE`：OOD 设备位号或校准置信度低于安全阈值，显式拒答。
+- `REFUSED_INSUFFICIENT_EVIDENCE` / `OOD_EQUIPMENT_OR_LOW_SUPPORT` | `NO_ACTIVE_AUTHORIZED_EVIDENCE` | `SAFETY_CLAUSE_COVERAGE_INCOMPLETE`：OOD 设备位号、校准置信度低于安全阈值，或高危问询锚定规程的联锁/防爆/应急条款家族未能完整逐句溯源，显式拒答。
