@@ -1,0 +1,18 @@
+services:
+  sop-rag-sentinel:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "18219:8000"
+    environment:
+      PYTHONPATH: /app/src
+      SOP_SENTINEL_DB: /app/data/sop_sentinel.sqlite3
+      SOP_SENTINEL_CONFIG: /app/configs/sop_policy.json
+      SOP_SENTINEL_SAMPLE_DIR: /app/sample_data
+    volumes:
+      - sop_sentinel_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  sop_sentinel_data:

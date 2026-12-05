@@ -1,0 +1,18 @@
+[build-system]
+requires = []
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sop-rag-sentinel"
+version = "1.0.0"
+description = "Chemical workshop SOP conversational retrieval with role clearance and revision invalidation"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+sop-rag-sentinel = "sop_rag_sentinel.cli:main"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

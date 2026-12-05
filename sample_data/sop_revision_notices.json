@@ -1,0 +1,34 @@
+{
+  "dataset": "sop_revision_notices",
+  "issued_at": "2026-11-25T10:00:00Z",
+  "superseding_notices": [
+    {
+      "notice_id": "REV-NOTICE-2026-11",
+      "doc_id": "SOP-CL2-R201",
+      "superseded_rev_id": "SOP-CL2-R201@v1",
+      "expected_lock_version": 1,
+      "supersede_reason": "冬季防超温安全评审下调氯化釜 R-201 联锁温度阈值至 65.0℃",
+      "new_revision": {
+        "doc_id": "SOP-CL2-R201",
+        "rev_id": "SOP-CL2-R201@v2",
+        "title": "氯化反应釜 R-201 正常投料与超温联锁处置规程（第2版修订）",
+        "workshop_unit": "chlorination_unit_a",
+        "ex_zone": "zone_1",
+        "min_clearance": 2,
+        "effective_from": "2026-11-25T10:00:00Z",
+        "effective_to": null,
+        "status": "ACTIVE",
+        "lock_version": 1,
+        "body": "【适用设备】氯化反应釜 R-201、氯气进料调节阀 FV-201、紧急切断阀 XV-201、氮气吹扫阀 NV-201、循环冷却泵 P-204A。\n步骤1：投料前核对釜内氧含量≤0.3%（体积分数），通入氮气 N₂ 置换并维持微正压 0.25MPa，确认夹套盐水回水温度处于 -8.0℃～0.0℃ 区间。\n步骤2：缓慢开启 Cl₂ 进料阀 FV-201，控制氯气流量在 150Nm³/h 以内，维持反应温度 56.0℃±1.5℃，釜压不超过 0.32MPa。\n【联锁条件】当温度变送器 TIC-201 测得釜温 ≥65.0℃ 或压力 PIC-201 ≥0.38MPa 时，SIS-201 自动联锁：立即关闭 XV-201 切断 Cl₂ 气源，自动开启氮气吹扫阀 NV-201（0.25MPa），同时全开盐水紧急冷却阀 TV-201B。\n【应急处置】若联锁未动作，班长须立即拍下现场急停按钮 ESD-201，开启碱液吸收塔 T-209 喷淋泵 P-209A（15% NaOH 溶液）中和尾气，严禁在釜温未降至 40.0℃ 以下时重新通入 Cl₂。"
+      }
+    }
+  ],
+  "role_updates": [
+    {
+      "operator_id": "OP-204",
+      "expected_lock_version": 1,
+      "temporary_suspended": true,
+      "reason": "年度防爆一区特种作业证待复审，临时停岗锁定"
+    }
+  ]
+}

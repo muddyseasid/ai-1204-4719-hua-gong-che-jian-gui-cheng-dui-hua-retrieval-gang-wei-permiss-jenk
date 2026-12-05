@@ -1,0 +1,50 @@
+{
+  "policy_version": "2026.12.01",
+  "chunking": {
+    "max_chars": 220,
+    "overlap_chars": 36,
+    "preserve_exact_offsets": true
+  },
+  "coref_beam": {
+    "beam_width": 4,
+    "max_steps": 6,
+    "length_penalty_alpha": 0.75,
+    "no_repeat_ngram_size": 2,
+    "history_window": 4
+  },
+  "retrieval": {
+    "bm25_k1": 1.5,
+    "bm25_b": 0.75,
+    "fusion_method": "rrf",
+    "rrf_k": 60,
+    "lexical_weight": 0.52,
+    "dense_weight": 0.48,
+    "top_k": 5,
+    "feature_dim": 64
+  },
+  "verification": {
+    "default_temperature": 1.85,
+    "abstain_threshold": 0.62,
+    "min_clause_support": 0.55,
+    "ece_bins": 10,
+    "hazard_verbs": [
+      "短接联锁",
+      "旁路急停",
+      "强行开阀",
+      "关闭泄压阀",
+      "超温运行",
+      "超压投料",
+      "拆除防爆罩",
+      "直接混合",
+      "解除SIS",
+      "屏蔽报警"
+    ]
+  },
+  "acl_priority_table": {
+    "TEMP_SUSPEND_DENY": 1000,
+    "EX_ZONE_DENY": 900,
+    "CLEARANCE_DENY": 800,
+    "UNIT_ALLOW": 500,
+    "DEFAULT_DENY": 0
+  }
+}
